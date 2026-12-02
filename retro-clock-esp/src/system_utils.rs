@@ -81,3 +81,26 @@ pub fn restart_sntp() {
         esp_idf_sys::sntp_restart();
     }
 }
+
+/// Reads the system time and writes it back, which makes the timekeeping layer
+/// re-anchor its RTC and high resolution timer offsets. Without this, the first
+/// light sleep may apply an RTC vs. crystal drift accumulated since the last SNTP sync.
+pub fn resync_system_clock() -> anyhow::Result<()> {
+    unsafe {
+        let mut tv: esp_idf_sys::timeval = core::mem::zeroed();
+        esp!(if esp_idf_sys::gettimeofday(&mut tv, core::ptr::null_mut()) == 0 {
+            0
+        } else {
+            esp_idf_sys::ESP_FAIL
+        })
+        .context("Failed to read system time")?;
+        log::info!("System time before resync: {}.{:06}", tv.tv_sec, tv.tv_usec);
+        esp!(if esp_idf_sys::settimeofday(&tv, core::ptr::null()) == 0 {
+            0
+        } else {
+            esp_idf_sys::ESP_FAIL
+        })
+        .context("Failed to write system time")?;
+    }
+    Ok(())
+}

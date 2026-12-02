@@ -1,0 +1,21 @@
+{
+    "name": "retro-clock",
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+    // Docker Desktop (virtiofs) exposes the workspace as root-owned, so only
+    // root can write to it; its writes are mapped to the host user
+    "remoteUser": "root",
+    // needed for flashing ESP32 over USB
+    "runArgs": ["--privileged"],
+    "forwardPorts": [3330, 8880],
+    "postCreateCommand": "grep -q export-esp.sh ~/.bashrc || echo '. /home/vscode/export-esp.sh' >> ~/.bashrc",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "rust-lang.rust-analyzer",
+                "tamasfe.even-better-toml"
+            ]
+        }
+    }
+}

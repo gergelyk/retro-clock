@@ -112,6 +112,16 @@ Hardware built from [WEMOS S3 Mini](https://www.wemos.cc/en/latest/s3/s3_mini.ht
 
 ## Setup
 
+You don't want to work locally? Start from sipinning up a devcontainer:
+
+```sh
+npm i -g @devcontainers/cli
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . bash
+```
+
+Then:
+
 - Install toolchains/targets as described in [retro-clock-esp](retro-clock-esp/README.md) and [retro-clock-webui](retro-clock-webui/README.md).
 
 - Install the tools below. Some of them is used only be selected commands of `./dev.rs` and can be skiped if not needed:

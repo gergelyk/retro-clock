@@ -167,7 +167,6 @@ enum PlotCommand {
 }
 
 fn main() -> anyhow::Result<()> {
-    dotenvy::dotenv()?;
     colog::init();
     let cli = Cli::parse();
 
@@ -179,11 +178,17 @@ fn main() -> anyhow::Result<()> {
     log::info!("Setting current dir to {}", script_dir.to_string_lossy());
     std::env::set_current_dir(script_dir)?;
 
+    if !matches!(cli.command, Command::New(_)) {
+        dotenvy::dotenv().with_context(|| {
+            format!(
+                "Failed to load {}, run `./dev.rs new env` to create it",
+                script_dir.join(".env").display()
+            )
+        })?;
+    }
+
     match cli.command {
         Command::Run(subcommand) => {
-            if !Path::new(".env").exists() {
-                log::warn!("Missing .env file, consider running `dev.rs new env` first");
-            }
             if !Path::new("retro-clock-esp/certs").exists() {
                 log::warn!("TLS certificate not found, consider running `dev.rs new cert` first");
             }

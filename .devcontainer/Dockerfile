@@ -14,6 +14,9 @@ RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
 # dev.rs expects the toolchains under ~/.rustup (the user may be vscode or root)
 RUN ln -s /usr/local/rustup /home/vscode/.rustup && ln -s /usr/local/rustup /root/.rustup
 
+# System-wide so it applies to both root and vscode users
+RUN git config --system --add safe.directory /workspaces/retro-clock
+
 USER vscode
 
 # Host toolchain for sim, webui and dev.rs (webui requires nightly)

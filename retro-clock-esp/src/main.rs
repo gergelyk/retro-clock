@@ -84,7 +84,7 @@ use storage::{
     EspConfigStorage, SYSTEM_SETTINGS_NVS_KEY, WEATHER_STATIONS_NVS_KEY, WIFI_CREDS_NVS_KEY,
     WORLD_TIME_PLACES_NVS_KEY,
 };
-use system_utils::{configure_power_management, enter_power_safe_mode, resync_system_clock, restart_sntp, BusyWait};
+use system_utils::{configure_power_management, enter_power_safe_mode, restart_sntp, BusyWait};
 use user_command::UserCommand;
 use wifi_setup::{setup_wifi_access_point, setup_wifi_station, WifiMonitor};
 
@@ -615,7 +615,6 @@ fn submain() -> anyhow::Result<()> {
                 led_driver_guards.acquire_and_reset_all(&led_drivers, &ambient_light_adc_arc)?;
                 wifi_monitor.stop_wifi()?;
                 configure_power_management(CPU_MIN_FREQ_MHZ, CPU_MIN_FREQ_MHZ, false)?;
-                resync_system_clock()?;
             } else {
                 log::info!("Device switched to external power");
                 configure_power_management(CPU_MAX_FREQ_MHZ, CPU_MIN_FREQ_MHZ, false)?;

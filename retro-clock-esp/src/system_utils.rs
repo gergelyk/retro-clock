@@ -8,6 +8,7 @@ use esp_idf_sys::{
 extern "C" {
     fn esp_clk_cpu_freq() -> u32;
     fn esp_clk_apb_freq() -> u32;
+    fn esp_sync_timekeeping_timers();
 }
 
 fn get_cpu_freq_mhz() -> u32 {
@@ -70,6 +71,10 @@ impl BusyWait {
 
 pub fn enter_power_safe_mode(duration_ms: u32) {
     unsafe {
+        // After light sleep, ESP-IDF rebases system time on the RTC slow clock (inaccurate RC
+        // oscillator), which would make the time jump by the RTC vs. crystal drift accumulated
+        // so far. ESP-IDF compensates for that only before deep sleep, so we do it here.
+        esp_sync_timekeeping_timers();
         esp_sleep_disable_wakeup_source(esp_sleep_source_t_ESP_SLEEP_WAKEUP_ALL);
         esp_sleep_enable_timer_wakeup((duration_ms * 1000).into());
         esp_light_sleep_start();
@@ -80,27 +85,4 @@ pub fn restart_sntp() {
     unsafe {
         esp_idf_sys::sntp_restart();
     }
-}
-
-/// Reads the system time and writes it back, which makes the timekeeping layer
-/// re-anchor its RTC and high resolution timer offsets. Without this, the first
-/// light sleep may apply an RTC vs. crystal drift accumulated since the last SNTP sync.
-pub fn resync_system_clock() -> anyhow::Result<()> {
-    unsafe {
-        let mut tv: esp_idf_sys::timeval = core::mem::zeroed();
-        esp!(if esp_idf_sys::gettimeofday(&mut tv, core::ptr::null_mut()) == 0 {
-            0
-        } else {
-            esp_idf_sys::ESP_FAIL
-        })
-        .context("Failed to read system time")?;
-        log::info!("System time before resync: {}.{:06}", tv.tv_sec, tv.tv_usec);
-        esp!(if esp_idf_sys::settimeofday(&tv, core::ptr::null()) == 0 {
-            0
-        } else {
-            esp_idf_sys::ESP_FAIL
-        })
-        .context("Failed to write system time")?;
-    }
-    Ok(())
 }

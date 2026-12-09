@@ -8,6 +8,7 @@ use esp_idf_sys::{
 extern "C" {
     fn esp_clk_cpu_freq() -> u32;
     fn esp_clk_apb_freq() -> u32;
+    fn esp_sync_timekeeping_timers();
 }
 
 fn get_cpu_freq_mhz() -> u32 {
@@ -70,6 +71,10 @@ impl BusyWait {
 
 pub fn enter_power_safe_mode(duration_ms: u32) {
     unsafe {
+        // After light sleep, ESP-IDF rebases system time on the RTC slow clock (inaccurate RC
+        // oscillator), which would make the time jump by the RTC vs. crystal drift accumulated
+        // so far. ESP-IDF compensates for that only before deep sleep, so we do it here.
+        esp_sync_timekeeping_timers();
         esp_sleep_disable_wakeup_source(esp_sleep_source_t_ESP_SLEEP_WAKEUP_ALL);
         esp_sleep_enable_timer_wakeup((duration_ms * 1000).into());
         esp_light_sleep_start();
